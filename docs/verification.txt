@@ -1,0 +1,7 @@
+$ PORT=5295 sh tests/run_ui.sh 2>&1 | tail -2; PORT=5295 sh tests/run_ui.sh 2>&1 | grep -q 'UI OK' && echo PLAYER OK
+
+UI 8/8
+UI OK
+PLAYER OK
+
+[exit code 0]

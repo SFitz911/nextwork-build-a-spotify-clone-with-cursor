@@ -1,0 +1,7 @@
+[
+ {"id": 1, "title": "Harbor Lights", "artist": "The Pocket Tones", "src": "audio/t1.mp3"},
+ {"id": 2, "title": "Paper Moons", "artist": "Lantern Club", "src": "audio/t2.mp3"},
+ {"id": 3, "title": "Night Bus", "artist": "The Pocket Tones", "src": "audio/t3.mp3"},
+ {"id": 4, "title": "Copper Sky", "artist": "Lantern Club", "src": "audio/t4.mp3"},
+ {"id": 5, "title": "Slow Tide", "artist": "Driftwood Radio", "src": "audio/t5.mp3"}
+]

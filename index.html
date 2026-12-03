@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Tune Queue</title>
+<style>
+body{margin:0;font:15px system-ui,sans-serif;background:#121212;color:#eee;display:grid;grid-template-columns:1fr 340px;grid-template-rows:1fr auto;min-height:100vh}
+main,aside{padding:24px}aside{background:#1b1b1b}h1{margin:0 0 16px;font-size:22px}h2{font-size:16px;color:#aaa}
+.track{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px}.track:hover{background:#222}
+.track b{flex:1}.track small{color:#999}button{background:#2a2a2a;color:#eee;border:0;border-radius:14px;padding:5px 10px;cursor:pointer}
+button:hover{background:#1db954;color:#000}#now{padding:12px;background:#222;border-radius:8px;margin-bottom:12px}
+#queue li{display:flex;gap:6px;align-items:center;padding:6px;border-radius:6px}#queue li.playing{background:#1db95433}#queue li span{flex:1}
+footer{grid-column:1/3;background:#181818;padding:12px 24px;display:flex;gap:10px;align-items:center}
+</style>
+<main><h1>Tune Queue</h1><h2>Library</h2><div id="lib"></div></main>
+<aside><div id="now">Nothing playing</div><h2>Up next</h2><ol id="queue"></ol><button id="clear">Clear queue</button></aside>
+<footer><button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button><audio id="audio"></audio><span id="status"></span></footer>
+<script type="module">
+import { makeQueue } from "./queue.js";
+const tracks = await (await fetch("tracks.json")).json(); const byId = Object.fromEntries(tracks.map(t => [t.id, t]));
+const KEY = "tunequeue.v1"; const audio = document.getElementById("audio");
+const q = makeQueue(JSON.parse(localStorage.getItem(KEY) || "null"));
+const save = () => localStorage.setItem(KEY, JSON.stringify(q.state));
+function load(play) { const t = byId[q.current]; if (!t) { audio.removeAttribute("src"); return; } audio.src = t.src; if (play) audio.play().catch(() => {}); }
+function draw() {
+  const t = byId[q.current]; document.getElementById("now").textContent = t ? `Now: ${t.title} · ${t.artist}` : "Nothing playing";
+  const ol = document.getElementById("queue"); ol.innerHTML = "";
+  q.state.items.forEach((id, i) => {
+    const li = document.createElement("li"); li.className = i === q.state.pos ? "playing" : ""; li.dataset.i = i;
+    li.innerHTML = `<span>${byId[id].title}</span>`;
+    for (const [label, fn] of [["↑", () => q.move(i, i - 1)], ["↓", () => q.move(i, i + 1)], ["✕", () => { const was = q.current; q.remove(i); if (q.current !== was) load(!audio.paused); }]]) {
+      const b = document.createElement("button"); b.textContent = label; b.className = label === "✕" ? "rm" : label === "↑" ? "up" : "down";
+      b.onclick = () => { fn(); save(); draw(); }; li.append(b);
+    }
+    ol.append(li);
+  });
+  document.getElementById("status").textContent = `${q.state.items.length} in queue`;
+}
+document.getElementById("lib").append(...tracks.map(t => {
+  const d = document.createElement("div"); d.className = "track"; d.dataset.id = t.id;
+  d.innerHTML = `<b>${t.title}</b><small>${t.artist}</small>`;
+  const add = document.createElement("button"); add.textContent = "Add to queue"; add.className = "add";
+  add.onclick = () => { const first = q.current === null; q.add(t.id); if (first) load(false); save(); draw(); };
+  const nx = document.createElement("button"); nx.textContent = "Play next"; nx.className = "playnext";
+  nx.onclick = () => { const first = q.current === null; q.playNext(t.id); if (first) load(false); save(); draw(); };
+  d.append(add, nx); return d;
+}));
+document.getElementById("next").onclick = () => { q.next(); load(true); save(); draw(); };
+document.getElementById("prev").onclick = () => { q.prev(); load(true); save(); draw(); };
+document.getElementById("play").onclick = () => audio.paused ? audio.play().catch(() => {}) : audio.pause();
+document.getElementById("clear").onclick = () => { q.clear(); load(false); save(); draw(); };
+audio.onended = () => { const before = q.current, pos = q.state.pos; q.next(); if (q.state.pos !== pos) load(true); save(); draw(); };
+load(false); draw(); window.__ready = true;
+</script>
